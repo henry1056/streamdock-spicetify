@@ -425,6 +425,45 @@ function sendToStreamDock(payload) {
     }
 }
 
+// Cover art on top, song title underneath
+function buildNowPlayingImage(title) {
+    // Wrap into as many lines as needed (max 3), about 13 characters each
+    const MAX = 13;
+    const lines = [];
+    let line = '';
+    for (let word of title.split(/\s+/).filter(Boolean)) {
+        if (line && Array.from(line + ' ' + word).length <= MAX) {
+            line += ' ' + word;
+            continue;
+        }
+        if (line) lines.push(line);
+        let chars = Array.from(word);
+        while (chars.length > MAX) {
+            lines.push(chars.slice(0, MAX).join(''));
+            chars = chars.slice(MAX);
+        }
+        line = chars.join('');
+    }
+    if (line) lines.push(line);
+    if (lines.length > 3) {
+        lines.length = 3;
+        lines[2] = Array.from(lines[2]).slice(0, MAX - 1).join('') + '\u2026';
+    }
+
+    const escape = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const firstY = 139 - (lines.length - 1) * 17;
+    // Black backing only when extra lines overlap the cover
+    const backing = lines.length > 1 ? `<rect y="${firstY - 17}" width="144" height="${161 - firstY}" fill="#000" fill-opacity="0.8"/>` : '';
+    const text = lines.map((t, i) => `<text x="72" y="${firstY + i * 17}" fill="#fff" font-family="Arial" font-size="17" text-anchor="middle">${escape(t)}</text>`).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144" viewBox="0 0 144 144">
+<rect width="144" height="144" fill="#000"/>
+<text x="72" y="13" fill="#1ed760" font-family="Arial" font-size="13" font-weight="bold" text-anchor="middle">NOW PLAYING</text>
+<image x="18" y="17" width="108" height="108" xlink:href="${currentCoverDataUrl}"/>
+${backing}${text}
+</svg>`;
+    return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+}
+
 function syncStreamDockUi() {
     if (!sdWs) return;
 
@@ -452,6 +491,14 @@ function syncStreamDockUi() {
                     target: 0
                 }
             });
+        } else if (action.endsWith('.volumeup') || action.endsWith('.volumedown')) {
+            // Icon only, no text
+        } else if (action.endsWith('.mute')) {
+            sendToStreamDock({
+                event: 'setState',
+                context: context,
+                payload: { state: playerState.volume === 0 ? 1 : 0 }
+            });
         } else if (action.endsWith('.volume') || action.includes('volume')) {
             const volPct = Math.round((playerState.volume || 0) * 100);
             sendToStreamDock({
@@ -464,29 +511,20 @@ function syncStreamDockUi() {
             });
         } else if (action.endsWith('.nowplaying') || action.includes('nowplaying')) {
             const title = playerState.title || 'No Music';
-            const artist = playerState.artist || '';
 
+            // Title is drawn into the image, so keep the key's own text empty
             sendToStreamDock({
                 event: 'setTitle',
                 context: context,
-                payload: {
-                    title: artist ? `${title}\n${artist}` : title,
-                    target: 0
-                }
+                payload: { title: currentCoverDataUrl ? '' : title, target: 0 }
             });
 
             if (currentCoverDataUrl) {
-                logDebug(`Sending setImage for nowplaying to context ${context}`);
                 sendToStreamDock({
                     event: 'setImage',
                     context: context,
-                    payload: {
-                        image: currentCoverDataUrl,
-                        target: 0
-                    }
+                    payload: { image: buildNowPlayingImage(title), target: 0 }
                 });
-            } else {
-                logDebug(`nowplaying active, but currentCoverDataUrl is empty`);
             }
         } else if (action.endsWith('.playplaylist') || action.includes('playplaylist')) {
             const settings = info.settings || {};
@@ -581,7 +619,7 @@ if (sdPort && pluginUUID) {
     console.log('[StreamDock] No VSD Craft parameters detected. Running in STANDALONE bridge mode.');
 }
 
-let lastKeyEventTime = 0;
+const pressedKeys = new Set();
 
 function handleStreamDockEvent(msg) {
     logDebug({ incomingEvent: msg });
@@ -629,10 +667,9 @@ function handleStreamDockEvent(msg) {
 
         case 'keyDown':
         case 'keyUp':
-            // Debounce within 150ms to prevent duplicate triggers if both keyDown and keyUp arrive
-            const now = Date.now();
-            if (event === 'keyDown' || (now - lastKeyEventTime > 250)) {
-                lastKeyEventTime = now;
+            // Act on keyDown; only act on keyUp if no keyDown arrived for this key
+            if (event === 'keyDown') pressedKeys.add(context);
+            if (event === 'keyDown' || !pressedKeys.delete(context)) {
                 logDebug(`Triggering action: ${action} on event ${event}`);
                 console.log(`[StreamDock] Key event (${event}) on action: ${action}`);
 
@@ -646,6 +683,10 @@ function handleStreamDockEvent(msg) {
                     sendToSpotify('mute');
                 } else if (action.endsWith('.like') || action.includes('like')) {
                     sendToSpotify('like');
+                } else if (action.endsWith('.volumeup')) {
+                    sendToSpotify('volume_delta', { delta: 0.05 });
+                } else if (action.endsWith('.volumedown')) {
+                    sendToSpotify('volume_delta', { delta: -0.05 });
                 } else if (action.endsWith('.volume') || action.includes('volume')) {
                     sendToSpotify('playpause');
                 } else if (action.endsWith('.nowplaying') || action.includes('nowplaying')) {
