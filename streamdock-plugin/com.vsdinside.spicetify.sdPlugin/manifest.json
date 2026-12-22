@@ -96,6 +96,78 @@
       ]
     },
     {
+      "UUID": "com.vsdinside.spicetify.volumedown",
+      "Name": "Volume Down",
+      "Tooltip": "Lower Spotify volume",
+      "Icon": "icons/btn_spotify_144_volume_down",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "KeyboardSupport": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        {
+          "Image": "icons/btn_spotify_144_volume_down",
+          "Title": "",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ]
+    },
+    {
+      "UUID": "com.vsdinside.spicetify.volumeup",
+      "Name": "Volume Up",
+      "Tooltip": "Raise Spotify volume",
+      "Icon": "icons/btn_spotify_144_volume_up",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "KeyboardSupport": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        {
+          "Image": "icons/btn_spotify_144_volume_up",
+          "Title": "",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ]
+    },
+    {
+      "UUID": "com.vsdinside.spicetify.mute",
+      "Name": "Mute / Unmute",
+      "Tooltip": "Toggle Spotify mute",
+      "Icon": "icons/btn_spotify_144_volume_set",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "KeyboardSupport": true,
+      "UserTitleEnabled": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        {
+          "Image": "icons/btn_spotify_144_volume_set",
+          "Title": "",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        },
+        {
+          "Image": "icons/btn_spotify_144_volume_mute",
+          "Title": "",
+          "TitleAlignment": "bottom",
+          "FontSize": "10"
+        }
+      ]
+    },
+    {
       "UUID": "com.vsdinside.spicetify.like",
       "Name": "Like Track",
       "Tooltip": "Save/Like current track in Spotify",
@@ -164,7 +236,6 @@
     }
   ],
   "SDKVersion": 1,
-  "UUID": "com.vsdinside.spicetify",
   "Author": "Spicetify",
   "Name": "Spotify (Spicetify)",
   "Icon": "icons/pluginIcon",
